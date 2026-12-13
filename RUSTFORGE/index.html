@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RUSTFORGE — Симулятор открытия кейсов и баттлов Rust</title>
+    <meta name="description" content="RUSTFORGE (Раст Фордж) — бесплатный симулятор кейсов Rust, апгрейды скинов, контракты, рулетка и кейс-баттлы онлайн.">
+    <meta name="keywords" content="rustforge, растфордж, симулятор кейсов раст, rust case simulator, открытие кейсов rust">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="live-bar">
+        <div class="live-badge"><div class="live-dot"></div>LIVE ДРОП</div>
+        <div class="live-items" id="liveItems"></div>
+    </div>
+
+    <header>
+        <div class="logo" onclick="switchTab('cases')">🔥 RUST<span>FORGE</span></div>
+        <nav>
+            <button class="nav-btn active" id="nav-cases" onclick="switchTab('cases')">Кейсы</button>
+            <button class="nav-btn" id="nav-wheel" onclick="switchTab('wheel')">Рулетка</button>
+            <button class="nav-btn" id="nav-battles" onclick="switchTab('battles')">Баттл кейсов</button>
+            <button class="nav-btn" id="nav-upgrade" onclick="switchTab('upgrade')">Апгрейд</button>
+            <button class="nav-btn" id="nav-contracts" onclick="switchTab('contracts')">Контракты</button>
+            <button class="nav-btn" id="nav-inv" onclick="switchTab('inv')">Инвентарь (<span id="invCount">0</span>)</button>
+        </nav>
+        <div class="controls">
+            <button class="icon-btn" id="soundBtn" onclick="toggleSound()">🔊</button>
+            <button class="btn-promo" onclick="openPromo()">Промокод</button>
+            <button class="btn-dep" onclick="addBalance(1000)">+1000 ⚙</button>
+            <div class="balance">⚙ <span id="balEl">11100</span></div>
+        </div>
+    </header>
+    <main class="container" id="view-cases">
+        <div id="catalogSection">
+                                   <div class="cases-grid" id="casesGrid"></div>
+        </div>
+
+        <div id="rouletteSection" class="hidden">
+            <div class="arena">
+                <div class="arena-top">
+                    <button class="btn-back" onclick="backToCatalog()">← К списку кейсов</button>
+                    <div style="font-size:20px; font-weight:900;" id="activeCaseName">Кейс</div>
+                    <div class="case-btn" id="activeCasePrice">⚙ 0</div>
+                </div>
+                <div class="roulette-box"><div class="pointer"></div><div class="track" id="mainTrack"></div></div>
+                <div class="spin-btns">
+                    <button class="btn-main" id="btnSpin" onclick="startSpin(false)">Открыть кейс</button>
+                    <button class="btn-sec" id="btnFast" onclick="startSpin(true)">⚡ Быстро</button>
+                </div>
+            </div>
+            <div class="sec-head"><div class="sec-title-wrap"><div class="sec-bar"></div><div class="sec-title">Содержимое кейса</div></div></div>
+            <div class="items-grid" id="caseDropsGrid"></div>
+        </div>
+    </main>
+    <main class="container hidden" id="view-wheel">
+        <div class="wheel-layout">
+            <div class="wheel-left">
+                <div class="wheel-card">
+                    <div class="w-label">Сумма ставки</div>
+                    <div class="w-input-row">
+                        <input type="number" id="wBetInput" value="100" min="10">
+                        <span style="color:var(--gold);font-weight:800;">⚙</span>
+                        <button class="w-quick" onclick="wModBet(0.5)">1/2</button>
+                        <button class="w-quick" onclick="wModBet(2)">X2</button>
+                        <button class="w-quick" onclick="wModBet('max')">MAX</button>
+                    </div>
+                </div>
+                <div class="wheel-card">
+                    <div class="w-mult-grid">
+                        <button class="w-sector-btn ws-1" onclick="placeWheelBet(1)"><b>1</b><span>PAYS X2</span></button>
+                        <button class="w-sector-btn ws-3" onclick="placeWheelBet(3)"><b>3</b><span>PAYS X4</span></button>
+                        <button class="w-sector-btn ws-5" onclick="placeWheelBet(5)"><b>5</b><span>PAYS X6</span></button>
+                        <button class="w-sector-btn ws-10" onclick="placeWheelBet(10)"><b>10</b><span>PAYS X11</span></button>
+                        <button class="w-sector-btn ws-20" onclick="placeWheelBet(20)"><b>20</b><span>PAYS X21</span></button>
+                    </div>
+                </div>
+                <div class="wheel-card">
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                        <span style="font-size:18px;">👤</span>
+                        <div><div style="font-size:13px;font-weight:800;">Ставки игроков</div><div style="font-size:11px;color:var(--muted);" id="wBetsList">Ставок нет</div></div>
+                    </div>
+                    <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;align-items:center;gap:10px;">
+                        <span style="font-size:18px;">💼</span>
+                        <div><div style="font-size:11px;color:var(--muted);">Общая сумма ставок</div><div style="font-size:15px;font-weight:900;color:var(--gold);" id="wTotalPot">0 ⚙</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="wheel-right">
+                <div class="w-timer-bar"><span>ПОДСЧЁТ СТАВОК</span><span class="w-timer-pill" id="wTimerText">10 с</span></div>
+                <div class="w-stage">
+                    <div class="w-history" id="wHistory"></div>
+                    <div class="w-disc-wrap"><div class="w-pin">▼</div><div class="w-disc" id="wDisc"></div><div class="w-hub"></div></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <main class="container hidden" id="view-battles">
+        <div class="sec-head" style="margin-top:0;">
+            <div class="sec-title-wrap"><div class="sec-bar"></div><div class="sec-title">Баттл кейсов 1 vs 1</div></div>
+            <div style="display:flex; gap:10px; align-items:center;">
+                <select id="battleCaseSelect" class="select-box"></select>
+                <button class="btn-main" id="btnBattleStart" style="padding:10px 22px;" onclick="startBattle()">Начать баттл</button>
+            </div>
+        </div>
+        <div class="battle-arena">
+            <div class="battle-side">
+                <div class="player-tag"><span>👤 Вы (Игрок)</span><span id="p1DropVal" style="color:var(--gold)">—</span></div>
+                <div class="roulette-box" style="height:175px;"><div class="pointer"></div><div class="track" id="battleTrack1"></div></div>
+            </div>
+            <div class="battle-side">
+                <div class="player-tag"><span>🤖 DomeRaider (Бот)</span><span id="p2DropVal" style="color:var(--gold)">—</span></div>
+                <div class="roulette-box" style="height:175px;"><div class="pointer"></div><div class="track" id="battleTrack2"></div></div>
+            </div>
+        </div>
+    </main>
+    <main class="container hidden" id="view-upgrade">
+        <div class="upg-header"><h2>АПГРЕЙД</h2><div class="upg-underline"></div></div>
+        <div class="upg-stage">
+            <div class="upg-pedestal-box"><div class="upg-hex"></div><div class="upg-item-float" id="upgSourceBox"><span class="upg-placeholder">Выберите ваш скин снизу</span></div><div class="upg-podium"></div></div>
+            <div class="upg-center">
+                <div class="upg-wheel" id="upgCircle"><div class="upg-orbit" id="upgOrbit"><div class="upg-dot"></div></div><div class="upg-wheel-core"><div class="upg-chevron">▲</div><div class="upg-word">АПГРЕЙД</div><div class="upg-sub">Шанс на<br>успешный апгрейд</div><div class="upg-pct" id="upgChance">0%</div></div></div>
+                <div class="upg-mults"><button class="mult-btn" onclick="setMult(1.2, this)">X1.2</button><button class="mult-btn" onclick="setMult(1.5, this)">X1.5</button><button class="mult-btn" onclick="setMult(2, this)">X2</button><button class="mult-btn" onclick="setMult(5, this)">X5</button><button class="mult-btn" onclick="setMult(10, this)">X10</button></div>
+                <button class="btn-upg-blue" id="btnUpgrade" onclick="runUpgrade()">АПГРЕЙД</button>
+            </div>
+            <div class="upg-pedestal-box"><div class="upg-hex"></div><div class="upg-item-float" id="upgTargetBox"><span class="upg-placeholder">Выберите желаемый скин</span></div><div class="upg-podium"></div></div>
+        </div>
+        <div class="upg-lists"><div><h4 class="list-label">Ваш инвентарь:</h4><div class="items-grid" id="upgInvList"></div></div><div><h4 class="list-label">Доступные цели:</h4><div class="items-grid" id="upgTargetsList"></div></div></div>
+    </main>
+
+    <main class="container hidden" id="view-contracts">
+        <div class="upg-header"><h2>КОНТРАКТЫ</h2><div class="upg-underline"></div></div>
+        <div class="contract-slots" id="contractSlots"></div>
+        <div class="contract-panel">
+            <div class="contract-top-row">
+                <div><div style="font-size:17px;font-weight:900;">КОНТРАКТ ⇄</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">Добавьте минимум <b style="color:#fff;">3 предмета</b> (максимум 10)</div></div>
+                <button class="btn-upg-blue" id="btnCreateContract" onclick="executeContract()" disabled>СОЗДАТЬ КОНТРАКТ</button>
+            </div>
+            <div class="contract-bar-wrap"><div class="contract-bar-fill" id="contractBarFill"></div><span class="contract-sum" id="contractSumText">0 ⚙ (0/10)</span></div>
+            <div class="contract-scale"><span>0</span><span>1</span><span>2</span><span class="c-min-mark"><b>MIN</b><br>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
+        </div>
+        <div class="sec-head"><div class="sec-title-wrap"><div class="sec-bar"></div><div class="sec-title">Ваш инвентарь</div></div></div>
+        <div class="items-grid" id="contractInvGrid"></div>
+    </main>
+
+    <main class="container hidden" id="view-inv">
+        <div class="sec-head" style="margin-top:0;"><div class="sec-title-wrap"><div class="sec-bar"></div><div class="sec-title">Ваш инвентарь</div></div><button class="btn-sec" onclick="sellAll()">Продать всё</button></div>
+        <div class="items-grid" id="invGrid"></div>
+    </main>
+
+    <div class="modal" id="winModal"><div class="modal-card"><div style="font-size:12px; color:var(--muted); font-weight:800; text-transform:uppercase;" id="winTitle">Ваш дроп</div><div id="winImg" style="margin:22px 0; transform:scale(1.25);"></div><div id="winWeapon" style="font-size:12px; color:var(--muted);"></div><div id="winSkin" style="font-size:20px; font-weight:900; margin-top:4px;"></div><div style="display:flex; gap:10px; margin-top:22px;"><button class="btn-sec" style="flex:1; color:var(--gold); border-color:rgba(251,191,36,0.4);" id="winSellBtn">Продать</button><button class="btn-main" style="flex:1; padding:12px;" onclick="closeWinModal()">Забрать</button></div></div></div>
+    <div class="modal" id="promoModal"><div class="modal-card"><div style="font-size:18px; font-weight:900;">Активация промокода</div><p style="font-size:12px; color:var(--muted); margin-top:6px;">Введите <b>RUST2026</b> для получения +2500 скрапа</p><input type="text" id="promoInput" class="promo-input" placeholder="ВВЕДИТЕ КОД..."><div style="display:flex; gap:10px;"><button class="btn-sec" style="flex:1;" onclick="document.getElementById('promoModal').style.display='none'">Закрыть</button><button class="btn-main" style="flex:1; padding:12px;" onclick="applyPromo()">Активировать</button></div></div></div>
+
+    <script src="script.js"></script>
+    <script src="fix.js"></script>
+<script src="multi.js"></script>
+<script src="gamefeel.js"></script>
+<title>RUSTFORGE — Симулятор открытия кейсов и баттлов Rust</title>
+<script src="minigames.js"></script>
+</body>
+</html>
